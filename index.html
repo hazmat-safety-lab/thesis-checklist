@@ -139,6 +139,52 @@ ol.plain{margin:4px 0;padding-left:22px}
   .dl{grid-template-columns:96px minmax(0,1fr)}
   .dl .c{grid-column:2}
 }
+
+/* gantt */
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:9px;overflow:hidden}
+.seg button{font:inherit;font-size:14px;border:0;background:var(--card);color:var(--ink2);padding:5px 12px;cursor:pointer}
+.seg button.on{background:var(--blue);color:#fff;font-weight:700}
+.legend{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px;color:var(--ink2);margin:8px 0}
+.legend span{display:inline-flex;align-items:center;gap:5px}
+.legend i{display:inline-block;width:18px;height:9px;border-radius:3px}
+.lg-done{background:var(--green-fill)}.lg-now{background:var(--blue)}.lg-wait{background:var(--blue-soft);border:1px solid var(--blue)}
+.lg-late{background:var(--red)}.lg-habit{background:var(--ink3)}
+.legend i.lg-ms{width:10px;height:10px;border-radius:1px;background:var(--ink);transform:rotate(45deg)}
+.legend i.lg-hard{width:0;height:14px;border-left:2px dashed var(--red);border-radius:0}
+.legend i.lg-today{width:0;height:14px;border-left:3px solid var(--orange);border-radius:0}
+.gscroll{overflow-x:auto;-webkit-overflow-scrolling:touch;border:1px solid var(--line);border-radius:10px}
+.gt{position:relative;width:max-content;min-width:100%}
+.gr{display:flex;min-height:32px;border-bottom:1px solid var(--line)}
+.gr:last-child{border-bottom:0}
+.gl{position:sticky;left:0;z-index:3;flex:none;width:var(--glw);background:var(--card);border-right:1px solid var(--line);padding:5px 8px;font-size:13px;line-height:1.35;display:flex;align-items:center;gap:6px;overflow:hidden}
+.gl .t{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1;min-width:0}
+.gl .n{font-size:12px;color:var(--ink3);flex:none}
+.gl .tid{font-family:ui-monospace,Menlo,Consolas,monospace;color:var(--blue);font-size:12px;flex:none}
+.gr.st-h .gl{font-weight:700;color:var(--navy)}
+.gr.sub .gl{padding-left:16px}
+.gr[data-open]{cursor:pointer}
+.gr[data-open]:hover .gl{background:var(--soft)}
+.gk{position:relative;flex:none;width:calc(var(--n) * var(--cw));background-image:repeating-linear-gradient(to right,transparent 0,transparent calc(var(--cw) - 1px),var(--line) calc(var(--cw) - 1px),var(--line) var(--cw))}
+.gk .cur{position:absolute;top:0;bottom:0;width:var(--cw);background:var(--blue-soft);opacity:.55}
+.gb{position:absolute;top:8px;height:16px;border-radius:5px}
+.gr.st-h .gb{top:7px;height:18px}
+.gb.done{background:var(--green-fill)}.gb.now{background:var(--blue)}.gb.wait{background:var(--blue-soft);border:1px solid var(--blue)}
+.gb.late{background:var(--red)}.gb.habit{background:var(--ink3);opacity:.6;height:8px;top:12px}
+.gb b{position:absolute;left:0;top:0;bottom:0;background:rgba(255,255,255,.35);border-radius:5px 0 0 5px}
+.gms{position:absolute;top:10px;width:12px;height:12px;margin-left:-6px;background:var(--ink);transform:rotate(45deg);border-radius:1px}
+.gms.past{opacity:.35}
+.gr.ghd{min-height:42px}
+.ghd .gl{font-weight:700;color:var(--ink2);font-size:12px}
+.ghd .gk{background-image:none}
+.gm{position:absolute;top:0;bottom:0;width:var(--cw);text-align:center;font-size:12px;color:var(--ink2);line-height:1.2;padding-top:3px}
+.gm.y{color:var(--navy);font-weight:700}
+.gm.c{color:var(--blue);font-weight:800}
+.gov{position:absolute;top:0;bottom:0;pointer-events:none;z-index:2}
+.gtoday{border-left:3px solid var(--orange)}
+.gtoday span{position:absolute;top:2px;left:3px;font-size:11px;font-weight:700;color:var(--orange);background:var(--card);padding:0 3px;border-radius:4px;white-space:nowrap}
+.ghard{border-left:2px dashed var(--red)}
+.gnote{font-size:13px;color:var(--ink2);margin-top:8px}
+.gnote b{color:var(--red)}
 </style>
 </head>
 <body>
@@ -180,6 +226,21 @@ ol.plain{margin:4px 0;padding-left:22px}
   <h2>各階段進度</h2>
   <p class="sub" style="margin-bottom:6px">點一列就會打開那個階段的細項。</p>
   <div id="stageRows"></div>
+</section>
+
+<!-- 甘特圖 -->
+<section class="card" id="ganttCard">
+  <div class="top"><h2 style="margin:0">甘特圖</h2>
+    <div class="seg" role="group" aria-label="甘特圖顯示方式"><button id="gvStage" class="on">總進度</button><button id="gvTask">細項</button></div>
+  </div>
+  <p class="sub" style="margin-top:6px">左右滑動可以看其他月份。點一列會打開那個階段的細項。</p>
+  <div class="legend">
+    <span><i class="lg-done"></i>完成</span><span><i class="lg-now"></i>進行中</span><span><i class="lg-wait"></i>還沒開始</span>
+    <span><i class="lg-late"></i>落後</span><span><i class="lg-habit"></i>持續性工作</span>
+    <span><i class="lg-ms"></i>里程碑</span><span><i class="lg-hard"></i>最晚期限</span><span><i class="lg-today"></i>今天</span>
+  </div>
+  <div class="gscroll" id="gscroll"><div class="gt" id="gantt"></div></div>
+  <p class="gnote" id="gnote"></p>
 </section>
 
 <!-- 期限 -->
@@ -238,7 +299,7 @@ ol.plain{margin:4px 0;padding-left:22px}
 </details>
 
 <p class="warn" id="noStore" hidden>這個畫面不能存檔（瀏覽器封鎖了儲存），關掉後打勾會消失。請用「備份／搬移進度」把進度存下來。</p>
-<p class="foot">版本：2026-12-14（依 2026-11-25 執行計畫，並照 2026-12-12 論文新決定修改）。進度存在這個瀏覽器，不會上傳到任何地方。</p>
+<p class="foot">版本：2026-12-14（加上甘特圖；依 2026-11-25 執行計畫，並照 2026-12-12 論文新決定修改）。進度存在這個瀏覽器，不會上傳到任何地方。</p>
 </div>
 <div class="toast" id="toast" hidden></div>
 
@@ -611,6 +672,83 @@ function renderStages(){
   document.getElementById("totalBar").style.width = tp+"%";
   document.getElementById("totalTxt").textContent = tp+"%（"+allD+"/"+allN+"）";
 }
+
+/* ================= 甘特圖 ================= */
+var gView = "stage", gScrolled = false;
+function dim(y,m){ return new Date(y, m, 0).getDate(); }
+function xOf(d){ /* 日期 → 第幾格（可以有小數） */
+  var i = MONTHS.indexOf(d.slice(0,7)); if(i<0) return -1;
+  var day = +d.slice(8,10) || 1;
+  return i + (day-0.5)/dim(+d.slice(0,4), +d.slice(5,7));
+}
+function barState(items, from, to, habit){
+  var c = countItems(items), a = MONTHS.indexOf(from), b = MONTHS.indexOf(to);
+  if(c[1] && c[0]===c[1]) return "done";
+  if(habit) return "habit";
+  if(b<curIdx) return "late";
+  if(a<=curIdx) return "now";
+  return "wait";
+}
+var STNAME = {done:"完成",now:"進行中",wait:"還沒開始",late:"落後",habit:"持續性工作"};
+function gRow(cls, open, label, n, from, to, items, habit){
+  var a = MONTHS.indexOf(from), b = MONTHS.indexOf(to), c = countItems(items), st = barState(items, from, to, habit);
+  var p = c[1] ? c[0]/c[1] : 0;
+  var tip = esc(label.replace(/<[^>]*>/g,"")+"｜"+mRange(from,to)+"｜"+STNAME[st]+"（"+c[0]+"/"+c[1]+"）");
+  var h = '<div class="gr '+cls+'"'+(open?' data-open="'+open+'"':'')+' title="'+tip+'"><div class="gl"><span class="t">'+label+'</span><span class="n">'+c[0]+'/'+c[1]+'</span></div><div class="gk"><div class="cur" style="left:calc('+curIdx+' * var(--cw))"></div>';
+  h += '<div class="gb '+st+'" style="left:calc('+a+' * var(--cw) + 2px);width:calc('+(b-a+1)+' * var(--cw) - 4px)">'+(st==="now"||st==="late"||st==="wait"?'<b style="width:'+Math.round(p*100)+'%"></b>':'')+'</div>';
+  return h + '</div></div>';
+}
+function renderGantt(){
+  var narrow = window.innerWidth < 600;
+  var cw = narrow ? 38 : 44, glw = narrow ? (gView==="task"?150:120) : (gView==="task"?230:170);
+  var g = document.getElementById("gantt");
+  g.style.setProperty("--cw", cw+"px"); g.style.setProperty("--glw", glw+"px"); g.style.setProperty("--n", MONTHS.length);
+  var h = '<div class="gr ghd"><div class="gl">'+(gView==="task"?"工作":"階段")+'</div><div class="gk"><div class="cur" style="left:'+curIdx*cw+'px"></div>';
+  MONTHS.forEach(function(k,i){
+    var m = +k.slice(5,7), y = (i===0 || m===1);
+    h += '<div class="gm'+(y?' y':'')+(i===curIdx?' c':'')+'" style="left:'+i*cw+'px">'+(y? k.slice(0,4)+"<br>":"<br>")+m+'月</div>';
+  });
+  h += '</div></div>';
+  STAGES.forEach(function(s){
+    var label = '<span class="tid">'+s.no+'</span> '+s.name;
+    if(gView==="stage"){
+      h += gRow("st-h", "stg-"+s.no, label, 0, s.from, s.to, stageItems(s));
+    } else {
+      h += gRow("st-h", "stg-"+s.no, label, 0, s.from, s.to, stageItems(s));
+      s.tasks.forEach(function(t){
+        h += gRow("sub", "stg-"+s.no, '<span class="tid">'+t.id+'</span> '+t.name, 0, t.from, t.to, t.items, t.habit);
+      });
+    }
+  });
+  /* 里程碑列 */
+  h += '<div class="gr"><div class="gl"><span class="t"><b>里程碑</b></span></div><div class="gk"><div class="cur" style="left:'+curIdx*cw+'px"></div>';
+  DEADLINES.forEach(function(d, i){
+    var x = xOf(d.date); if(x<0) return;
+    h += '<div class="gms'+(daysTo(d.date)<0?' past':'')+'" style="left:'+(x*cw)+'px" title="'+esc(md(d.date)+"　"+d.text)+'"></div>';
+  });
+  h += '</div></div>';
+  /* 今天、最晚期限的直線 */
+  var tx = xOf(TODAY);
+  if(tx>=0) h += '<div class="gov gtoday" style="left:'+(glw+tx*cw)+'px"><span>今天</span></div>';
+  var hards = [];
+  DEADLINES.forEach(function(d){
+    var m = d.hard && d.hard.match(/(\d{4})\/(\d{1,2})\/(\d{1,2})/);
+    if(!m) return;
+    var hd = m[1]+"-"+pad(+m[2])+"-"+pad(+m[3]), x = xOf(hd);
+    if(x<0) return;
+    hards.push(md(hd)+"（"+d.text.replace(/（.*$/,"")+"）");
+    h += '<div class="gov ghard" style="left:'+(glw+x*cw)+'px" title="'+esc("最晚期限 "+md(hd)+"："+d.text)+'"></div>';
+  });
+  g.innerHTML = h;
+  document.getElementById("gnote").innerHTML = '<b>紅色虛線＝最晚期限：</b>'+hards.join("、")+'。菱形是各個期限，內容看下面「重要期限」。';
+  document.getElementById("gvStage").classList.toggle("on", gView==="stage");
+  document.getElementById("gvTask").classList.toggle("on", gView==="task");
+  if(!gScrolled){
+    var sc = document.getElementById("gscroll");
+    sc.scrollLeft = Math.max(0, (tx>=0?tx:curIdx)*cw - cw*1.5);
+    gScrolled = true;
+  }
+}
 var openStg = {};
 function renderAll(){
   var h = "";
@@ -739,7 +877,7 @@ function syncChecks(){
   });
 }
 function refresh(){
-  renderMonth(); renderStages(); renderDeadlines();
+  renderMonth(); renderStages(); renderDeadlines(); renderGantt();
   // 細項區只更新狀態，避免收合
   var keepScroll = window.scrollY;
   renderAll();
@@ -771,6 +909,18 @@ document.getElementById("stageRows").addEventListener("click", function(e){
   var d = document.getElementById(id); d.open = true;
   d.scrollIntoView({behavior:"smooth", block:"start"});
 });
+document.getElementById("gantt").addEventListener("click", function(e){
+  var row = e.target.closest(".gr[data-open]"); if(!row) return;
+  var id = row.dataset.open;
+  document.getElementById("allSec").open = true;
+  openStg[id] = true;
+  var d = document.getElementById(id); d.open = true;
+  d.scrollIntoView({behavior:"smooth", block:"start"});
+});
+document.getElementById("gvStage").addEventListener("click", function(){ gView="stage"; renderGantt(); });
+document.getElementById("gvTask").addEventListener("click", function(){ gView="task"; renderGantt(); });
+var gW = window.innerWidth;
+window.addEventListener("resize", function(){ if((gW<600) !== (window.innerWidth<600)){ gW = window.innerWidth; renderGantt(); } });
 document.getElementById("prevM").addEventListener("click", function(){ if(viewIdx>0){ viewIdx--; renderMonth(); syncChecks(); } });
 document.getElementById("nextM").addEventListener("click", function(){ if(viewIdx<MONTHS.length-1){ viewIdx++; renderMonth(); syncChecks(); } });
 
