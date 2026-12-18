@@ -79,6 +79,7 @@ p{margin:0}
 .ck .dt{font-size:12px;color:var(--green);margin-left:6px;white-space:nowrap}
 .note{font-size:13.5px;color:var(--ink2);margin:4px 0 0 6px}
 .note b{color:var(--navy)}
+.note.prog{background:#eef6ee;border-left:3px solid #4a8a4a;padding:3px 8px;border-radius:4px}
 .empty{color:var(--ink3);font-size:14px;padding:8px 0}
 /* stages */
 .st{display:grid;grid-template-columns:34px minmax(0,1fr) 110px 64px;gap:4px 10px;align-items:center;padding:9px 4px;border-bottom:1px solid var(--line);cursor:pointer;border-radius:6px}
@@ -185,6 +186,42 @@ ol.plain{margin:4px 0;padding-left:22px}
 .ghard{border-left:2px dashed var(--red)}
 .gnote{font-size:13px;color:var(--ink2);margin-top:8px}
 .gnote b{color:var(--red)}
+
+/* 本月三件事 */
+.top3{margin-top:12px}
+.top3 h3{font-size:16px;color:var(--navy);margin-bottom:4px}
+.t3{border:1px solid var(--line);border-radius:10px;padding:6px 8px 2px;margin-top:8px}
+.t3.first{border:2px solid var(--orange);background:var(--orange-soft)}
+.t3 .h{font-size:13px;color:var(--ink2);display:flex;gap:6px;flex-wrap:wrap;align-items:center;padding:0 6px}
+.t3 .h .tid{font-family:ui-monospace,Menlo,Consolas,monospace;color:var(--blue)}
+.t3 .ck{font-weight:600}
+details.more{margin-top:12px;border-top:1px dashed var(--line);padding-top:6px}
+details.more>summary{cursor:pointer;color:var(--blue);font-size:14px;font-weight:700}
+/* 落後但還在空間內 */
+.st.behind .bar i{background:var(--orange)}
+.st .when b{color:var(--ink2);font-weight:600}
+/* 自己改月份 */
+.mv{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:13px;color:var(--ink2);margin:6px 0 2px;padding:6px 8px;background:var(--soft);border-radius:8px}
+.mv select{font:inherit;font-size:13px;padding:2px 4px;border:1px solid var(--line);border-radius:6px;background:var(--card);color:var(--ink)}
+.mv button{font:inherit;font-size:12px;border:1px solid var(--line);background:var(--card);color:var(--ink2);border-radius:6px;padding:2px 8px;cursor:pointer}
+.mv .orig{color:var(--ink3)}
+/* 研討會截稿日 */
+.conf{display:flex;flex-wrap:wrap;gap:8px 14px;margin-top:12px;padding:10px 12px;border:1px dashed var(--line);border-radius:10px;font-size:14px;color:var(--ink2)}
+.conf input{font:inherit;font-size:14px;padding:3px 6px;border:1px solid var(--line);border-radius:6px;background:var(--card);color:var(--ink)}
+.dl.mine .d{color:var(--blue)}
+/* 甘特圖：空間、忙碌列 */
+.gslack{position:absolute;top:8px;height:16px;border:2px dashed var(--ink3);border-left:0;border-radius:0 5px 5px 0;opacity:.7}
+.gr.st-h .gslack{top:7px;height:18px}
+.legend i.lg-slack{background:transparent;border:2px dashed var(--ink3)}
+.gr.busy{min-height:28px;background:var(--soft)}
+.gr.busy .gl{background:var(--soft);font-weight:700;color:var(--ink2)}
+.gbz{position:absolute;top:4px;height:20px;border-radius:5px;font-size:11px;line-height:20px;padding:0 5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--ink)}
+.gbz.lv0{background:var(--green-soft);color:var(--green)}
+.gbz.lv1{background:var(--card);border:1px solid var(--line)}
+.gbz.lv2{background:var(--orange-soft);border:1px solid var(--orange)}
+.gbz.lv3{background:var(--orange);color:#fff;font-weight:700}
+.gb.behind{background:var(--orange)}
+.legend i.lg-behind{background:var(--orange)}
 </style>
 </head>
 <body>
@@ -236,7 +273,7 @@ ol.plain{margin:4px 0;padding-left:22px}
   <p class="sub" style="margin-top:6px">左右滑動可以看其他月份。點一列會打開那個階段的細項。</p>
   <div class="legend">
     <span><i class="lg-done"></i>完成</span><span><i class="lg-now"></i>進行中</span><span><i class="lg-wait"></i>還沒開始</span>
-    <span><i class="lg-late"></i>落後</span><span><i class="lg-habit"></i>持續性工作</span>
+    <span><i class="lg-behind"></i>落後（還在空間內）</span><span><i class="lg-late"></i>超過最晚</span><span><i class="lg-slack"></i>最晚可拖到</span><span><i class="lg-habit"></i>持續性工作</span>
     <span><i class="lg-ms"></i>里程碑</span><span><i class="lg-hard"></i>最晚期限</span><span><i class="lg-today"></i>今天</span>
   </div>
   <div class="gscroll" id="gscroll"><div class="gt" id="gantt"></div></div>
@@ -247,11 +284,15 @@ ol.plain{margin:4px 0;padding-left:22px}
 <section class="card">
   <h2>重要期限</h2>
   <div id="dlList"></div>
+  <div class="conf">
+    <label>研討會名稱　<input id="confName" maxlength="80" placeholder="選好再填"></label>
+    <label>投稿截稿日　<input type="date" id="confDate"></label>
+  </div>
 </section>
 
 <!-- 細項 -->
 <details class="sec" id="allSec">
-  <summary>全部細項清單 <small>（依階段，打勾會同步到上面）</small></summary>
+  <summary>全部細項清單 <small>（依階段；每個工作下面可以自己改預定月份）</small></summary>
   <div class="sec-b" id="allStages"></div>
 </details>
 
@@ -264,7 +305,7 @@ ol.plain{margin:4px 0;padding-left:22px}
 </details>
 
 <details class="sec">
-  <summary>正式測試受測者進度表 <small>（2027 年 7–9 月才用）</small></summary>
+  <summary>正式測試受測者進度表 <small>（2027 年 8–10 月才用）</small></summary>
   <div class="sec-b"><div class="tscroll"><table id="pTable"></table></div></div>
 </details>
 
@@ -276,7 +317,7 @@ ol.plain{margin:4px 0;padding-left:22px}
 <details class="sec" id="backupSec">
   <summary>備份／搬移進度 <small>（換電腦或手機時用）</small></summary>
   <div class="sec-b">
-    <p>打勾只存在<b>這個瀏覽器</b>裡。電腦和手機不會自動同步，清除瀏覽器資料也會不見。</p>
+    <p>打勾、改過的預定月份、研討會截稿日都只存在<b>這個瀏覽器</b>裡。電腦和手機不會自動同步，清除瀏覽器資料也會不見。</p>
     <ol class="plain">
       <li>在有最新進度的那台按「下載進度檔」，會得到一個 .json 檔。</li>
       <li>把檔案傳到另一台（例如用 LINE 或 email 傳給自己）。</li>
@@ -299,7 +340,7 @@ ol.plain{margin:4px 0;padding-left:22px}
 </details>
 
 <p class="warn" id="noStore" hidden>這個畫面不能存檔（瀏覽器封鎖了儲存），關掉後打勾會消失。請用「備份／搬移進度」把進度存下來。</p>
-<p class="foot">版本：2026-12-14（加上甘特圖；依 2026-11-25 執行計畫，並照 2026-12-12 論文新決定修改）。進度存在這個瀏覽器，不會上傳到任何地方。</p>
+<p class="foot">版本：2026-12-18（資料分析改 2027 年 11 月到 2028 年 2 月，第四、五章 1 月起邊分析邊寫；補上 12/18 的進度）。2026-12-14（加上甘特圖；畢業口試改 2028 年 7 月；計畫書口試改 2027 年 7 月；依 2026-11-25 執行計畫，並照 2026-12-12 論文新決定修改）。進度存在這個瀏覽器，不會上傳到任何地方。</p>
 </div>
 <div class="toast" id="toast" hidden></div>
 
@@ -309,48 +350,51 @@ ol.plain{margin:4px 0;padding-left:22px}
 
 /* ================= 內容資料（要改項目就改這裡） ================= */
 var MONTHS = ["2026-11","2026-12","2027-01","2027-02","2027-03","2027-04","2027-05","2027-06","2027-07","2027-08","2027-09","2027-10","2027-11","2027-12","2028-01","2028-02","2028-03","2028-04","2028-05","2028-06","2028-07","2028-08"];
-var SEM = {"2026-11":"115上","2026-12":"115上","2027-01":"115上","2027-02":"115下","2027-03":"115下","2027-04":"115下","2027-05":"115下","2027-06":"115下","2027-07":"暑假","2027-08":"暑假","2027-09":"116上","2027-10":"116上","2027-11":"116上","2027-12":"116上","2028-01":"116上","2028-02":"116下","2028-03":"116下","2028-04":"116下","2028-05":"116下","2028-06":"116下","2028-07":"暑假","2028-08":"暑假"};
+var SEM = {"2026-11":"115上","2026-12":"115上","2027-01":"115上","2027-02":"115下","2027-03":"115下","2027-04":"115下","2027-05":"115下","2027-06":"115下","2027-07":"暑假","2027-08":"暑假","2027-09":"116上","2027-10":"116上","2027-11":"116上","2027-12":"116上","2028-01":"116上","2028-02":"116下","2028-03":"116下","2028-04":"116下","2028-05":"116下","2028-06":"116下","2028-07":"116下（到 7/31）","2028-08":"暑假"};
 
 var GOALS = {
  "2026-11":"存好導入前資料（同仁填的原始統計表）；自己把系統測一遍",
- "2026-12":"約黃老師確認研究設計（新的研究問題）；開始寫第三章；上性平線上課程",
+ "2026-12":"12/24 找黃老師確認研究設計（帶簡報），順便問要不要送研究倫理審查；上性平線上課程",
  "2027-01":"挑測試題目、做標準答案；凍結系統版本；性平課程要在這學期內通過",
- "2027-02":"做紀錄表、問卷、同意書；試測；寒假上學術倫理線上課程",
- "2027-03":"寫第三章（含試測結果）、第二章",
- "2027-04":"寫第一章、預期成果、摘要；計畫書給老師看",
- "2027-05":"申請計畫書口試、寄紙本給委員、準備簡報",
- "2027-06":"計畫書口試；依委員意見修改",
- "2027-07":"排測試時間，開始正式測試",
- "2027-08":"正式測試",
- "2027-09":"做完正式測試，整理資料",
- "2027-10":"資料分析，結果給老師看",
- "2027-11":"寫第四章；問老師投稿到哪裡",
- "2027-12":"寫第五章；寫投稿用的短論文",
- "2028-01":"投稿、保存投稿證明；修第一章",
- "2028-02":"全文給老師看、修改；確認口試委員",
- "2028-03":"修改全文；Turnitin 比對",
- "2028-04":"口試前 3 週完成申請；口試前 1 週寄紙本",
- "2028-05":"畢業口試",
- "2028-06":"依委員意見修改；最終版再比對一次",
- "2028-07":"確認成績資料表 7 月 31 日前送到註冊組；上傳圖書館",
+ "2027-02":"做紀錄表、問卷、同意書；倫理審查（如果要送）；寒假上學術倫理線上課程",
+ "2027-03":"試測；繼續寫第三章",
+ "2027-04":"第三章放入試測結果；寫第二章",
+ "2027-05":"寫第一章、預期成果、摘要；計畫書給老師看",
+ "2027-06":"依老師意見修改計畫書；約委員、申請計畫書口試",
+ "2027-07":"計畫書口試（學期結束後的暑假）；依委員意見修改",
+ "2027-08":"排測試時間，開始正式測試",
+ "2027-09":"正式測試",
+ "2027-10":"做完正式測試、整理資料（名字換成代號）；選好研討會、查好截稿日",
+ "2027-11":"開始分析：控制測試和問卷的計算與核對",
+ "2027-12":"繼續分析；導入後的改正筆數 12 月收齊（年度決算忙，分析量放小）",
+ "2028-01":"算改正筆數；開始寫第四章，邊分析邊寫",
+ "2028-02":"整理結果、做圖、寫結果摘要給老師；寫第五章（116下預計沒課）",
+ "2028-03":"寫完第四、五章，修第一章；寫投稿用的短論文；全文初稿給老師看",
+ "2028-04":"照研討會截稿日投稿、保存投稿證明；依老師意見修改全文",
+ "2028-05":"全文定稿給老師看；5 月下旬開始準備口試（確認委員、日期、地點）",
+ "2028-06":"Turnitin 比對；口試前 3 週（約 6/19）完成申請，附投稿證明；準備簡報",
+ "2028-07":"7 月上旬畢業口試（口試前 1 週寄紙本）；依委員意見修改、最終版再比對；成績資料表 7/31 前送到註冊組；上傳圖書館",
  "2028-08":"繳交紙本、辦理離校，畢業"
 };
 
 /* 期限：date=預定日期，hard=最晚不能超過 */
 var DEADLINES = [
+ {date:"2026-12-24", text:"找黃老師討論（帶簡報：統計檢定、設計科學、表單擁有者）"},
  {date:"2027-01-31", text:"性別平等教育線上課程通過（E3，60 分以上；入學第一學期內）"},
  {date:"2027-02-28", text:"學術倫理線上課程通過（總測驗 85%；預定寒假）", hard:"最晚 2027/7/31（第二學期結束前）"},
- {date:"2027-02-28", text:"試測前凍結系統版本，記下版本號（目前暫定 v3.9.6）"},
- {date:"2027-06-30", text:"計畫書口試（預定 5–6 月）", hard:"最晚 2027/10/31"},
- {date:"2028-01-31", text:"投稿，拿到投稿證明（申請畢業口試要附）", hard:"最晚 2028/3/31"},
- {date:"2028-05-31", text:"畢業口試（口試前 3 週申請；兩次口試至少隔 3 個月）", hard:"最晚 2028/6/30"},
+ {date:"2027-02-28", text:"試測前凍結系統版本，記下版本號（目前開發到 v4.1.1，還沒上線）"},
+ {date:"2027-07-31", text:"計畫書口試（預定 7 月）", hard:"最晚 2027/10/31"},
+ {date:"2027-10-31", text:"選好研討會、查好截稿日（填在下面的框）"},
+ {date:"2028-04-30", text:"投稿，拿到投稿證明（照研討會截稿日；申請畢業口試要附）", hard:"最晚 2028/6/19（申請畢業口試時要附）"},
+ {date:"2028-06-19", text:"申請畢業口試（口試前 3 週；附投稿證明、Turnitin 報告）"},
+ {date:"2028-07-10", text:"畢業口試（目標 7 月上旬；兩次口試至少隔 3 個月）", hard:"成績資料表 2028/7/31 前要送到註冊組，口試不要晚於 7 月中"},
  {date:"2028-07-31", text:"學位考試成績資料表送到註冊組"},
  {date:"2028-08-31", text:"上傳論文、繳交紙本、辦理離校"}
 ];
 
 /* 階段。task.habit=true 的是長期習慣，不算進「本月」清單 */
 var STAGES = [
- {no:"0", name:"準備工作", from:"2026-11", to:"2027-01", tasks:[
+ {no:"0", name:"準備工作", from:"2026-11", to:"2027-01", latest:"2027-02", tasks:[
   {id:"0-1", name:"把導入前的資料存起來", from:"2026-11", to:"2026-11", items:[
    ["s0-1-1","建一個資料夾「論文_導入前資料」"],
    ["s0-1-2","放進 2026 年 9 月人工統計表（同仁填的原始版本）"],
@@ -362,18 +406,19 @@ var STAGES = [
   {id:"0-2", name:"系統定版", from:"2026-11", to:"2027-01", items:[
    ["s0-2-3","自己操作一遍：挑 3–5 種常用化學品（含 1 種可燃性高壓氣體），確認判定結果正確"],
    ["s0-2-5","系統畫面標題改成「公共危險物品自主檢核系統」"],
-   ["s0-2-4","試測前凍結一版（目前暫定 v3.9.6），記下版本號；新點子記在「之後再做」清單"],
+   ["s0-2-4","試測前凍結一版，記下版本號；新點子記在「之後再做」清單"],
    ["s0-2-6","列出凍結版和 v3.1.0 的差異（第三章 3.3 改版歷程要用）"]],
    ok:"版本號記下來，自己操作過的化學品判定都正確",
+   note:"系統開發到 v4.1.1，還沒上線；凍結哪一版試測前再決定",
    why:"測試期間系統還在改的話，前後測的就不是同一個系統。"},
   {id:"0-3", name:"確認行政事項", from:"2026-11", to:"2026-12", items:[
    ["s0-3-1","確認是甲類"],
    ["s0-3-2","指導教授協議書已交：黃建平老師、廖英皓老師"],
    ["s0-3-3","讀過計畫書口試須知、畢業口試注意事項、論文格式規範"],
-   ["s0-3-4","問專班：第 4 學期（2028 年春）口試、8 月畢業，需不需要申請「修業未滿兩年」（照條文看不用，順便確認）"]],
+   ["s0-3-4","問專班：第 4 學期（116下）7 月口試、8 月畢業，需不需要申請「修業未滿兩年」（照條文看不用，順便確認）"]],
    ok:"上面都有答案"}
  ]},
- {no:"1", name:"老師確認研究設計", from:"2026-12", to:"2026-12", tasks:[
+ {no:"1", name:"老師確認研究設計", from:"2026-12", to:"2027-02", latest:"2027-03", tasks:[
   {id:"1-1", name:"準備一頁研究設計表和流程圖", from:"2026-12", to:"2026-12", items:[
    ["s1-1-1","把附錄 A 的研究設計表改成最新版（研究問題以控制測試和改正筆數為主）"],
    ["s1-1-2","修改流程圖：「混合研究」名稱、結果框不要先寫結論、量表要對得上結論"],
@@ -384,13 +429,19 @@ var STAGES = [
    ["s1-2-2","討論時請老師決定附錄 A 的 8 件事，邊談邊記"],
    ["s1-2-3","當天寫 3–5 行會議紀錄"],
    ["s1-2-4","請 Claude 更新成定案版研究設計表"]],
-   ok:"有定案版研究設計表，也知道計畫書口試的時間"},
+   ok:"有定案版研究設計表，也知道計畫書口試的時間",
+   note:"12/24 找老師，簡報已做好，要問統計檢定、設計科學、表單擁有者"},
   {id:"1-3", name:"每月固定跟老師討論（持續到畢業）", from:"2026-12", to:"2028-07", habit:true, items:[
    ["s1-3-1","每月跟黃老師約一次（30–60 分鐘），日期記在每月進度表"],
    ["s1-3-2","重要進度用 email 寄給黃老師，副本給廖老師"],
-   ["s1-3-3","修「碩士論文研究」的學期：每次帶出席紀錄表請老師簽名，第 16 週交專班"]]}
+   ["s1-3-3","修「碩士論文研究」的學期：每次帶出席紀錄表請老師簽名，第 16 週交專班"]]},
+  {id:"1-4", name:"倫理審查（老師說要送才送）", from:"2026-12", to:"2027-02", items:[
+   ["s1-4-1","跟老師討論時問：要不要送研究倫理審查（不用送的話，記下老師的回覆，這項就完成了）"],
+   ["s1-4-2","老師說要送的話：問專班送哪個審查單位、要哪些表格，照規定送出"],
+   ["s1-4-3","老師說要送的話：審查通過後，把核准信存起來"]],
+   ok:"知道要不要送；要送的話已經通過"}
  ]},
- {no:"2", name:"準備測試材料、試測", from:"2027-01", to:"2027-02", tasks:[
+ {no:"2", name:"準備測試材料、試測", from:"2027-01", to:"2027-03", latest:"2027-08", tasks:[
   {id:"2-1", name:"挑測試題目", from:"2027-01", to:"2027-01", items:[
    ["s2-1-1","從 150–170 種化學品挑 20 種，分成 A、B 兩套，每套 10 種（含 1 種可燃性高壓氣體；組成見附錄 C）"],
    ["s2-1-2","確認兩套的類型組成一樣"],
@@ -408,39 +459,42 @@ var STAGES = [
    ["s2-3-2","紀錄表 Excel（附錄 D，請 Claude 做）"],
    ["s2-3-3","問卷 Google 表單，不收姓名、只填代號（附錄 E）"],
    ["s2-3-4","研究參與同意書（附錄 F，請 Claude 起草，你再修改）"]],
-   ok:"四樣都完成，Google 表單可以實際填寫"},
-  {id:"2-4", name:"試測", from:"2027-02", to:"2027-02", items:[
+   ok:"四樣都完成，Google 表單可以實際填寫",
+   note:"問卷範本第 4 版；Google 表單（NASA-TLX＋SUS）已建好，還沒發布"},
+  {id:"2-4", name:"試測", from:"2027-03", to:"2027-03", items:[
    ["s2-4-1","找 1–2 位不在正式受測名單裡的同事，從頭到尾做一次"],
    ["s2-4-2","記下卡住的地方，做完問他的感想"],
    ["s2-4-3","依回饋修改材料"],
    ["s2-4-4","把試測結果寫進計畫書第三章"]],
    ok:"30–60 分鐘內順利做完，材料已依回饋修改"}
  ]},
- {no:"3", name:"寫計畫書", from:"2026-12", to:"2027-04", tasks:[
-  {id:"3-r", name:"寫作規則（開始照做就打勾）", from:"2026-12", to:"2028-06", habit:true, items:[
+ {no:"3", name:"寫計畫書", from:"2026-12", to:"2027-06", latest:"2027-09", tasks:[
+  {id:"3-r", name:"寫作規則（開始照做就打勾）", from:"2026-12", to:"2028-07", habit:true, items:[
    ["s3-r-1","每週固定寫 2 小時（例如週六上午）"],
    ["s3-r-2","引用的每一句，都對過原文"],
    ["s3-r-3","段落用自己的話寫（規章明定「由他人代寫」屬於舞弊）"],
    ["s3-r-4","記 AI 使用紀錄：日期、哪一步、用哪個 AI、做了什麼"],
    ["s3-r-5","照學校格式：A4；邊界上 2.5、左 3、右 2、下 2.5 公分；頁碼置中於頁尾；引用用 APA 第 7 版"]]},
-  {id:"3-1", name:"第三章 研究方法（先寫這章）", from:"2026-12", to:"2027-03", items:[
+  {id:"3-1", name:"第三章 研究方法（先寫這章）", from:"2026-12", to:"2027-04", items:[
    ["s3-1-1","3.1–3.7 各節初稿（附錄 G）"],
-   ["s3-1-2","放入試測結果"]]},
-  {id:"3-2", name:"第二章 文獻探討", from:"2027-02", to:"2027-03", items:[
+   ["s3-1-2","放入試測結果"]],
+   note:"論文初稿第 5 版（12/18）：第一到三章已寫正式內容，第四、五章只有架構；待補清單第 3 版"},
+  {id:"3-2", name:"第二章 文獻探討", from:"2027-03", to:"2027-04", items:[
    ["s3-2-1","2.1–2.5 各節初稿（附錄 G）"],
-   ["s3-2-2","每一句引用都對過原文"]]},
-  {id:"3-3", name:"第一章與其他部分", from:"2027-04", to:"2027-04", items:[
+   ["s3-2-2","每一句引用都對過原文"]],
+   note:"文獻 23 篇；引用還要逐句對過原文"},
+  {id:"3-3", name:"第一章與其他部分", from:"2027-05", to:"2027-05", items:[
    ["s3-3-1","第一章 1.1–1.5"],
    ["s3-3-2","預期成果"],
    ["s3-3-3","摘要"],
    ["s3-3-4","參考文獻（APA 第 7 版，請老師確認）"]]},
-  {id:"3-4", name:"計畫書給老師看、修改", from:"2027-04", to:"2027-04", items:[
+  {id:"3-4", name:"計畫書給老師看、修改", from:"2027-05", to:"2027-06", items:[
    ["s3-4-1","計畫書寄給黃老師"],
    ["s3-4-2","依老師意見修改"]],
    ok:"老師同意送計畫書口試"}
  ]},
- {no:"4", name:"計畫書口試", from:"2027-05", to:"2027-06", tasks:[
-  {id:"4-1", name:"口試前", from:"2027-05", to:"2027-05", items:[
+ {no:"4", name:"計畫書口試", from:"2027-06", to:"2027-07", latest:"2027-10", tasks:[
+  {id:"4-1", name:"口試前", from:"2027-06", to:"2027-06", items:[
    ["s4-1-1","老師同意送口試"],
    ["s4-1-2","跟老師討論委員人選，和委員約好時間"],
    ["s4-1-3","有校外委員的話：準備「口試費及交通費匯款資料表」（專班網頁 3-3）"],
@@ -448,19 +502,19 @@ var STAGES = [
    ["s4-1-5","口試前 7–10 天，把計畫書紙本寄給每位委員"],
    ["s4-1-6","準備簡報（15–20 分鐘），預演一次"],
    ["s4-1-7","準備「論文計畫書口試紀錄表」（專班網頁 3-2），每位委員一張"]]},
-  {id:"4-2", name:"口試當天與會後", from:"2027-06", to:"2027-06", items:[
+  {id:"4-2", name:"口試當天與會後", from:"2027-07", to:"2027-07", items:[
    ["s4-2-1","自備筆電和轉接頭，先確認會議室投影機"],
    ["s4-2-2","記下每位委員的意見"],
    ["s4-2-3","紀錄表請委員簽名，盡快交專班"],
    ["s4-2-4","依意見修改研究方法和測試材料，請 Claude 整理修改對照表"]],
    ok:"通過計畫書口試"}
  ]},
- {no:"5", name:"正式測試", from:"2027-07", to:"2027-12", tasks:[
-  {id:"5-1", name:"準備", from:"2027-07", to:"2027-07", items:[
+ {no:"5", name:"正式測試", from:"2027-07", to:"2027-12", latest:"2028-01", tasks:[
+  {id:"5-1", name:"準備", from:"2027-08", to:"2027-08", items:[
    ["s5-1-1","確定受測者：9 位承辦人（老師同意的話，加到 12 人以上）"],
    ["s5-1-2","依附錄 C 的順序表，分配每個人的順序和題組"],
    ["s5-1-3","排時間：每人約 1 小時、一對一，3–4 週內做完"]]},
-  {id:"5-2", name:"控制測試（P01–P12）", from:"2027-07", to:"2027-09", items:[
+  {id:"5-2", name:"控制測試（P01–P12）", from:"2027-08", to:"2027-10", items:[
    ["s5-2-1","每個人都照附錄 C 的「測試當天流程」做"],
    ["s5-2-2","用「正式測試受測者進度表」追蹤每個人"]],
    ok:"所有受測者做完，資料沒有缺漏"},
@@ -471,30 +525,33 @@ var STAGES = [
    ["s5-3-4","自己記的審核時間只當補充資料"]],
    ok:"有導入前、導入後各一輪的改正筆數"}
  ]},
- {no:"6", name:"資料分析", from:"2027-09", to:"2027-10", tasks:[
-  {id:"6-1", name:"計算與核對", from:"2027-09", to:"2027-10", items:[
+ {no:"6", name:"資料分析", from:"2027-11", to:"2028-02", latest:"2028-03", tasks:[
+  {id:"6-1", name:"控制測試和問卷的計算與核對", from:"2027-11", to:"2028-01", items:[
    ["s6-1-1","紀錄表和問卷結果整理成一份 Excel，名字一律換成代號"],
    ["s6-1-3","判定錯誤數：人工 vs 系統（「保守暫估」另外列）"],
    ["s6-1-2","作業時間：人工 vs 系統，平均、每人差多少、改善百分比"],
-   ["s6-1-7","審核者改正筆數：導入前 vs 導入後，筆數和比例"],
    ["s6-1-6","NASA-TLX：人工和系統各面向比較"],
    ["s6-1-5","SUS：每人分數、平均，對照 68 分和形容詞等級"],
    ["s6-1-4","判定完成率"],
    ["s6-1-8","Wilcoxon 檢定和效果量：先問老師要不要做"],
    ["s6-1-9","同一份資料請另一個 AI 獨立算一次，兩邊數字一樣才用"]]},
-  {id:"6-2", name:"整理結果", from:"2027-10", to:"2027-10", items:[
+  {id:"6-3", name:"改正筆數計算（導入後資料 12 月收齊，1 月算）", from:"2028-01", to:"2028-01", items:[
+   ["s6-1-7","審核者改正筆數：導入前 vs 導入後，筆數和比例"],
+   ["s6-3-1","放進同一份 Excel，請另一個 AI 也算一次，數字一樣才用"]],
+   why:"導入後的改正筆數要等中心彙整完（到 12 月）才齊，太早算會沒資料。"},
+  {id:"6-2", name:"整理結果", from:"2028-02", to:"2028-02", items:[
    ["s6-2-1","開放式回答：自己先讀完全部，再請 Claude 歸納成 3–5 個主題"],
    ["s6-2-2","做 3–5 張圖（錯誤數、時間、改正筆數、NASA-TLX、SUS）"],
    ["s6-2-3","寫 1–2 頁結果摘要，連同圖寄給老師"]],
    ok:"兩邊數字一致，你看得懂每個數字，老師看過結果"}
  ]},
- {no:"7", name:"寫第四、五章＋投稿", from:"2027-10", to:"2028-01", tasks:[
-  {id:"7-1", name:"寫作（各節看附錄 G）", from:"2027-10", to:"2028-01", items:[
+ {no:"7", name:"寫第四、五章＋投稿", from:"2027-10", to:"2028-04", latest:"2028-05", tasks:[
+  {id:"7-1", name:"寫作（1 月起邊分析邊寫；各節看附錄 G）", from:"2028-01", to:"2028-03", items:[
    ["s7-1-1","第四章 結果與討論"],
    ["s7-1-2","第五章 結論與建議"],
    ["s7-1-3","依最終結果修改第一章"]]},
-  {id:"7-2", name:"投稿（最晚 2028 年 3 月）", from:"2027-11", to:"2028-01", items:[
-   ["s7-2-1","問老師投哪裡（研討會或期刊），以及老師是否列為共同作者"],
+  {id:"7-2", name:"投稿（照研討會截稿日，最晚 2028/6/19）", from:"2027-10", to:"2028-04", items:[
+   ["s7-2-1","2027 年 10 月前：問老師投哪個研討會（或期刊）、老師是否列為共同作者；查好截稿日，填在「重要期限」的框"],
    ["s7-2-2","把研究重點寫成短論文"],
    ["s7-2-3","投稿，保存投稿證明（收件通知或確認信）"],
    ["s7-2-4","「學位論文發表形式確認書」（跟指導教授討論後填）"],
@@ -502,23 +559,23 @@ var STAGES = [
    ["s7-2-6","「學位論文使用投稿中學術著作聲明書」（投稿還沒被接受時）"]],
    ok:"全文初稿老師看過；拿到投稿證明"}
  ]},
- {no:"8", name:"畢業口試與離校", from:"2028-02", to:"2028-08", tasks:[
-  {id:"8-1", name:"口試前（建議 5 月，最晚 6 月）", from:"2028-02", to:"2028-04", items:[
+ {no:"8", name:"畢業口試與離校", from:"2028-04", to:"2028-08", latest:"2028-08", tasks:[
+  {id:"8-1", name:"口試前（目標 7 月上旬口試）", from:"2028-04", to:"2028-07", items:[
    ["s8-1-1","學分修滿（或當學期能修滿）"],
    ["s8-1-2","學術倫理、性別平等教育線上課程都通過"],
    ["s8-1-3","全文給老師看，依意見修改"],
-   ["s8-1-4","確認口試日期、地點、委員（3–4 人含指導教授；召集人不能是指導教授；業界委員附簡歷）"],
-   ["s8-1-5","Turnitin 比對，原創性報告請指導教授簽名"],
-   ["s8-1-6","口試前 3 週，在專班系統「我的畢業口試」完成申請"],
+   ["s8-1-4","5 月下旬（口試前 1 個半月）確認口試日期、地點、委員（3–4 人含指導教授；召集人不能是指導教授；業界委員附簡歷）"],
+   ["s8-1-5","6 月上旬 Turnitin 比對，原創性報告請指導教授簽名"],
+   ["s8-1-6","口試前 3 週（約 6/19），在專班系統「我的畢業口試」完成申請，附投稿證明"],
    ["s8-1-7","畢業口試申請表（指導教授簽名後繳專班）"],
    ["s8-1-8","論文口試委員審定書"],
    ["s8-1-9","學位考試成績資料表（原創性比對欄位請指導教授簽名）"],
    ["s8-1-10","碩士論文口試評分表（份數＝委員人數）"],
    ["s8-1-11","有校外委員的話：口試費及交通費匯款資料表"],
-   ["s8-1-12","口試前 1 週把論文紙本交給所有委員"],
+   ["s8-1-12","口試前 1 週（約 7/3）把論文紙本交給所有委員"],
    ["s8-1-13","簡報預演"]]},
-  {id:"8-2", name:"口試後", from:"2028-05", to:"2028-08", items:[
-   ["s8-2-1","依委員意見修改，經指導教授認可"],
+  {id:"8-2", name:"口試後（7 月中到 8 月）", from:"2028-07", to:"2028-08", items:[
+   ["s8-2-1","依委員意見修改，經指導教授認可（7 月內完成）"],
    ["s8-2-2","依專班格式排版（封面、書名頁、中英文摘要、書背只改紅字）"],
    ["s8-2-3","最終版再比對一次，結果給指導教授確認"],
    ["s8-2-4","審定書、成績資料表、評分表交回專班（7 月 31 日前要送到註冊組）"],
@@ -529,7 +586,7 @@ var STAGES = [
    ["s8-2-9","領書套、紀念品和畢業證書"]],
    ok:"2028 年 8 月畢業"}
  ]},
- {no:"例", name:"線上課程", from:"2026-12", to:"2027-02", tasks:[
+ {no:"例", name:"線上課程", from:"2026-12", to:"2027-02", latest:"2027-07", tasks:[
   {id:"r-1", name:"線上課程（性平、學術倫理）", from:"2026-12", to:"2027-02", items:[
    ["sr-1-2","性別平等教育線上課程通過（E3，60 分以上；入學第一學期）"],
    ["sr-1-1","學術倫理線上課程通過（以必修學生身分登入，總測驗 85%）"]],
@@ -539,6 +596,8 @@ var STAGES = [
 
 /* 舊版已打勾的項目（第一次打開時預設打好） */
 var SEED = {"s0-3-1":"2026-11-25","s0-3-2":"2026-11-25","s0-3-3":"2026-11-25"};
+/* 2026-12-18 論文初稿第 5 版已有的部分（已經在用的瀏覽器也補打一次，之後你取消就不會再打回來） */
+var SEED2 = {"s3-1-1":"2026-12-18","s3-2-1":"2026-12-18","s3-3-1":"2026-12-18"};
 
 /* ================= 存檔 ================= */
 var KEY = "kai-thesis-checklist-v2";
@@ -548,8 +607,14 @@ function load(){
   try{
     var raw = localStorage.getItem(KEY);
     if(raw){ var o = JSON.parse(raw); S.t = o.t || {}; S.f = o.f || {}; }
-    else { S.t = JSON.parse(JSON.stringify(SEED)); save(); }
-  }catch(e){ canStore = false; S.t = JSON.parse(JSON.stringify(SEED)); }
+    else { S.t = JSON.parse(JSON.stringify(SEED)); }
+    addSeed2(); save();
+  }catch(e){ canStore = false; S.t = JSON.parse(JSON.stringify(SEED)); addSeed2(); }
+}
+function addSeed2(){
+  if(S.f["seed-v"] === "2") return;
+  for(var k in SEED2){ if(!S.t[k]) S.t[k] = SEED2[k]; }
+  S.f["seed-v"] = "2";
 }
 function save(){
   try{ localStorage.setItem(KEY, JSON.stringify({v:2, t:S.t, f:S.f})); }
@@ -574,6 +639,24 @@ function daysTo(d){
 }
 function esc(s){ return String(s).replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c];}); }
 
+/* ================= 預定月份（可以在網頁上自己改） ================= */
+STAGES.forEach(function(s){ s.tasks.forEach(function(t){ t.from0 = t.from; t.to0 = t.to; }); });
+function applyPlan(){
+  STAGES.forEach(function(s){
+    var a = null, b = null;
+    s.tasks.forEach(function(t){
+      var o = S.f["mv-"+t.id], m = o && o.split("|");
+      if(m && MONTHS.indexOf(m[0])>=0 && MONTHS.indexOf(m[1])>=0 && m[0]<=m[1]){ t.from = m[0]; t.to = m[1]; t.moved = true; }
+      else { t.from = t.from0; t.to = t.to0; t.moved = false; }
+      if(t.habit) return;
+      if(!a || t.from<a) a = t.from;
+      if(!b || t.to>b) b = t.to;
+    });
+    if(a){ s.from = a; s.to = b; }
+  });
+}
+function monthOpts(sel){ var h=""; MONTHS.forEach(function(k){ h += '<option value="'+k+'"'+(k===sel?' selected':'')+'>'+ym(k)+'</option>'; }); return h; }
+
 /* ================= 計算 ================= */
 function countItems(items){ var d=0; items.forEach(function(it){ if(S.t[it[0]]) d++; }); return [d, items.length]; }
 function taskItems(t){ return t.items; }
@@ -591,10 +674,17 @@ function taskHtml(t, opt){
   var h = '<div class="grp task'+(done?' complete':'')+(late?' late':'')+'"><div class="grp-h"><span class="tid">'+t.id+'</span>'+t.name;
   if(late) h += ' <span class="tag late">已過預定月份</span>';
   if(opt && opt.carry) h += ' <span class="tag late">之前沒做完</span>';
-  h += '<span class="n">'+c[0]+' / '+c[1]+'</span></div>';
+  if(t.moved) h += ' <span class="tag go">月份改過</span>';
+  h += '<span class="n">'+(t.habit?'':mRange(t.from,t.to)+'・')+c[0]+' / '+c[1]+'</span></div>';
   t.items.forEach(function(it){ h += ckHtml(it[0], it[1]); });
   if(t.ok) h += '<p class="note"><b>做到這樣就算完成：</b>'+t.ok+'</p>';
   if(t.why && !(opt && opt.short)) h += '<p class="note"><b>為什麼：</b>'+t.why+'</p>';
+  if(t.note) h += '<p class="note prog"><b>目前進度（12/18）：</b>'+t.note+'</p>';
+  if(opt && opt.edit && !t.habit){
+    h += '<div class="mv">預定從 <select data-mv="'+t.id+'" data-k="a" aria-label="'+t.id+' 開始月份">'+monthOpts(t.from)+'</select> 到 <select data-mv="'+t.id+'" data-k="b" aria-label="'+t.id+' 結束月份">'+monthOpts(t.to)+'</select>';
+    if(t.moved) h += ' <button data-mvreset="'+t.id+'">還原</button> <span class="orig">原本 '+mRange(t.from0,t.to0)+'</span>';
+    h += '</div>';
+  }
   return h + '</div>';
 }
 
@@ -609,6 +699,7 @@ function monthTasks(k){
   }); });
   return {act:act, carry:carry};
 }
+var openMore = false;
 function renderMonth(){
   var k = MONTHS[viewIdx], mt = monthTasks(k);
   document.getElementById("mTitle").textContent = ym(k);
@@ -622,14 +713,38 @@ function renderMonth(){
   document.getElementById("mPct").textContent = p+"%";
   document.getElementById("mCnt").textContent = "完成 "+c[0]+" / "+c[1]+" 項";
   document.getElementById("mBar").style.width = p+"%";
+  /* 最重要 3 件：之前沒做完的 → 本月要做完的 → 其他；每個工作取下一個還沒勾的步驟 */
+  var order = mt.carry.map(function(t){ return [t,true]; })
+    .concat(mt.act.filter(function(t){ return t.to===k; }).map(function(t){ return [t,false]; }))
+    .concat(mt.act.filter(function(t){ return t.to!==k; }).map(function(t){ return [t,false]; }));
+  var top = [];
+  order.forEach(function(o){
+    if(top.length>=3) return;
+    var it = o[0].items.filter(function(x){ return !S.t[x[0]]; })[0];
+    if(it) top.push([o[0], it, o[1]]);
+  });
   var h = "";
-  if(mt.carry.length){
-    h += '<p class="warn" style="margin-top:12px">⚠ 有 '+mt.carry.length+' 個工作的預定月份已經過了，還沒做完，排在最前面。</p>';
-    mt.carry.forEach(function(t){ h += taskHtml(t,{carry:true, short:true}); });
+  if(mt.carry.length) h += '<p class="warn" style="margin-top:12px">⚠ 有 '+mt.carry.length+' 個工作的預定月份已經過了，還沒做完，排在最前面。</p>';
+  if(top.length){
+    h += '<div class="top3"><h3>本月最重要的 '+top.length+' 件</h3>';
+    top.forEach(function(x,i){
+      h += '<div class="t3'+(i===0?' first':'')+'"><div class="h">'+(i===0?'<span class="tag go">下一步</span>':'')+'<span class="tid">'+x[0].id+'</span>'+x[0].name+(x[2]?' <span class="tag late">之前沒做完</span>':(x[0].to===k?' <span class="tag now">這個月要做完</span>':''))+'</div>'+ckHtml(x[1][0], x[1][1])+'</div>';
+    });
+    h += '</div>';
+  } else if(mt.carry.length || mt.act.length){
+    h += '<p class="empty" style="margin-top:12px">這個月的工作都做完了。</p>';
   }
-  mt.act.forEach(function(t){ h += taskHtml(t,{short:true}); });
+  if(mt.carry.length || mt.act.length){
+    var nT = mt.carry.length + mt.act.length;
+    h += '<details class="more"'+(openMore?' open':'')+' id="moreBox"><summary>本月全部工作（'+nT+' 個工作、'+c[1]+' 項）</summary>';
+    mt.carry.forEach(function(t){ h += taskHtml(t,{carry:true, short:true}); });
+    mt.act.forEach(function(t){ h += taskHtml(t,{short:true}); });
+    h += '</details>';
+  }
   if(!h) h = '<p class="empty">這個月沒有排定的工作。</p>';
   document.getElementById("mList").innerHTML = h;
+  var mb = document.getElementById("moreBox");
+  if(mb) mb.addEventListener("toggle", function(){ openMore = mb.open; });
   var mi = document.getElementById("meetInput"), mv = S.f["meet-"+k] || "";
   if(document.activeElement!==mi) mi.value = mv;
   document.getElementById("meetTxt").textContent = mv ? "已記錄 ✓" : "還沒記錄";
@@ -638,10 +753,17 @@ function renderMonth(){
 }
 
 /* ================= 下一個期限 ================= */
+function allDeadlines(){
+  var a = DEADLINES.slice();
+  var cd = S.f["conf-date"];
+  if(cd && /^\d{4}-\d{2}-\d{2}$/.test(cd)) a.push({date:cd, text:"研討會投稿截稿："+esc(S.f["conf-name"]||"（還沒填名稱）"), mine:true});
+  a.sort(function(x,y){ return x.date<y.date?-1:(x.date>y.date?1:0); });
+  return a;
+}
 function renderDeadlines(){
   var h = "", nextDone = false, nextBox = "";
-  DEADLINES.forEach(function(d){
-    var n = daysTo(d.date), cls = "dl", c;
+  allDeadlines().forEach(function(d){
+    var n = daysTo(d.date), cls = "dl"+(d.mine?" mine":""), c;
     if(n<0){ cls += " past"; c = "已過"; }
     else { if(!nextDone){ cls += " next"; nextDone = true;
       nextBox = '<div class="lab">下一個期限</div><div class="days">'+n+' <small>天後</small></div><div class="val" style="font-size:15px">'+md(d.date)+'　'+d.text+'</div>'+(d.hard?'<div class="lab" style="color:var(--red)">'+d.hard+'</div>':''); }
@@ -650,13 +772,17 @@ function renderDeadlines(){
   });
   document.getElementById("dlList").innerHTML = h;
   document.getElementById("nextBox").innerHTML = nextBox || '<div class="lab">下一個期限</div><div class="val">全部期限都過了</div>';
+  var cn = document.getElementById("confName"), cdi = document.getElementById("confDate");
+  if(document.activeElement!==cn) cn.value = S.f["conf-name"] || "";
+  if(document.activeElement!==cdi) cdi.value = S.f["conf-date"] || "";
 }
 
 /* ================= 各階段 ================= */
 function stageStatus(s){
-  var c = countItems(stageItems(s)), a = MONTHS.indexOf(s.from), b = MONTHS.indexOf(s.to);
+  var c = countItems(stageItems(s)), a = MONTHS.indexOf(s.from), b = MONTHS.indexOf(s.to), L = MONTHS.indexOf(s.latest||s.to);
   if(c[0]===c[1]) return ["complete",'<span class="tag done">完成</span>'];
-  if(b<curIdx) return ["late",'<span class="tag late">落後</span>'];
+  if(L<curIdx) return ["late",'<span class="tag late">超過最晚</span>'];
+  if(b<curIdx) return ["behind",'<span class="tag go">落後，最晚 '+ym(s.latest)+'</span>'];
   if(a<=curIdx) return ["cur",'<span class="tag now">進行中</span>'];
   return ["",'<span class="tag wait">還沒開始</span>'];
 }
@@ -665,7 +791,7 @@ function renderStages(){
   STAGES.forEach(function(s){
     var c = countItems(stageItems(s)), st = stageStatus(s), p = pct(c[0],c[1]);
     allD += c[0]; allN += c[1];
-    h += '<div class="st '+st[0]+'" data-open="stg-'+s.no+'"><span class="badge">'+s.no+'</span><span><span class="nm">'+s.name+'</span> '+st[1]+'<br><span class="when">'+mRange(s.from,s.to)+'</span></span><div class="bar"><i style="width:'+p+'%"></i></div><span class="fr">'+c[0]+'/'+c[1]+'</span></div>';
+    h += '<div class="st '+st[0]+'" data-open="stg-'+s.no+'"><span class="badge">'+s.no+'</span><span><span class="nm">'+s.name+'</span> '+st[1]+'<br><span class="when">預定 '+mRange(s.from,s.to)+(s.latest&&s.latest>s.to?'・<b>最晚可拖到 '+ym(s.latest)+'</b>':'')+'</span></span><div class="bar"><i style="width:'+p+'%"></i></div><span class="fr">'+c[0]+'/'+c[1]+'</span></div>';
   });
   document.getElementById("stageRows").innerHTML = h;
   var tp = pct(allD, allN);
@@ -681,22 +807,47 @@ function xOf(d){ /* 日期 → 第幾格（可以有小數） */
   var day = +d.slice(8,10) || 1;
   return i + (day-0.5)/dim(+d.slice(0,4), +d.slice(5,7));
 }
-function barState(items, from, to, habit){
-  var c = countItems(items), a = MONTHS.indexOf(from), b = MONTHS.indexOf(to);
+function barState(items, from, to, habit, latest){
+  var c = countItems(items), a = MONTHS.indexOf(from), b = MONTHS.indexOf(to), L = MONTHS.indexOf(latest||to);
   if(c[1] && c[0]===c[1]) return "done";
   if(habit) return "habit";
-  if(b<curIdx) return "late";
+  if(L<curIdx) return "late";
+  if(b<curIdx) return latest ? "behind" : "late";
   if(a<=curIdx) return "now";
   return "wait";
 }
-var STNAME = {done:"完成",now:"進行中",wait:"還沒開始",late:"落後",habit:"持續性工作"};
-function gRow(cls, open, label, n, from, to, items, habit){
-  var a = MONTHS.indexOf(from), b = MONTHS.indexOf(to), c = countItems(items), st = barState(items, from, to, habit);
-  var p = c[1] ? c[0]/c[1] : 0;
-  var tip = esc(label.replace(/<[^>]*>/g,"")+"｜"+mRange(from,to)+"｜"+STNAME[st]+"（"+c[0]+"/"+c[1]+"）");
+var STNAME = {done:"完成",now:"進行中",wait:"還沒開始",late:"超過最晚",behind:"落後（還在空間內）",habit:"持續性工作"};
+function gRow(cls, open, label, from, to, items, habit, latest){
+  var a = MONTHS.indexOf(from), b = MONTHS.indexOf(to), c = countItems(items), st = barState(items, from, to, habit, latest);
+  var p = c[1] ? c[0]/c[1] : 0, L = latest ? MONTHS.indexOf(latest) : -1;
+  var tip = esc(label.replace(/<[^>]*>/g,"")+"｜預定 "+mRange(from,to)+(L>b?"｜最晚 "+ym(latest):"")+"｜"+STNAME[st]+"（"+c[0]+"/"+c[1]+"）");
   var h = '<div class="gr '+cls+'"'+(open?' data-open="'+open+'"':'')+' title="'+tip+'"><div class="gl"><span class="t">'+label+'</span><span class="n">'+c[0]+'/'+c[1]+'</span></div><div class="gk"><div class="cur" style="left:calc('+curIdx+' * var(--cw))"></div>';
-  h += '<div class="gb '+st+'" style="left:calc('+a+' * var(--cw) + 2px);width:calc('+(b-a+1)+' * var(--cw) - 4px)">'+(st==="now"||st==="late"||st==="wait"?'<b style="width:'+Math.round(p*100)+'%"></b>':'')+'</div>';
+  if(L>b && st!=="done") h += '<div class="gslack" style="left:calc('+(b+1)+' * var(--cw) - 2px);width:calc('+(L-b)+' * var(--cw))"></div>';
+  h += '<div class="gb '+st+'" style="left:calc('+a+' * var(--cw) + 2px);width:calc('+(b-a+1)+' * var(--cw) - 4px)">'+(st!=="done"&&st!=="habit"?'<b style="width:'+Math.round(p*100)+'%"></b>':'')+'</div>';
   return h + '</div></div>';
+}
+/* 課業和工作（忙碌程度：0 空、1 普通、2 忙、3 最忙） */
+var BUSY = [
+ {row:"修課", from:"2026-11", to:"2027-01", lv:2, text:"115上 12 學分"},
+ {row:"修課", from:"2027-02", to:"2027-06", lv:3, text:"115下 約 15 學分（最忙）"},
+ {row:"修課", from:"2027-09", to:"2028-01", lv:1, text:"116上 3 學分"},
+ {row:"修課", from:"2028-02", to:"2028-06", lv:0, text:"116下 預計沒課"},
+ {row:"工作與假期", from:"2026-12", to:"2027-01", lv:2, text:"年度決算"},
+ {row:"工作與假期", from:"2027-02", to:"2027-02", lv:1, text:"春節"},
+ {row:"工作與假期", from:"2027-12", to:"2028-01", lv:2, text:"年度決算、春節"}
+];
+function busyRows(){
+  var h = "";
+  ["修課","工作與假期"].forEach(function(r){
+    h += '<div class="gr busy"><div class="gl"><span class="t">'+r+'</span></div><div class="gk">';
+    BUSY.forEach(function(x){
+      if(x.row!==r) return;
+      var a = MONTHS.indexOf(x.from), b = MONTHS.indexOf(x.to); if(a<0||b<0) return;
+      h += '<div class="gbz lv'+x.lv+'" style="left:calc('+a+' * var(--cw) + 2px);width:calc('+(b-a+1)+' * var(--cw) - 4px)" title="'+esc(mRange(x.from,x.to)+"："+x.text)+'">'+x.text+'</div>';
+    });
+    h += '</div></div>';
+  });
+  return h;
 }
 function renderGantt(){
   var narrow = window.innerWidth < 600;
@@ -709,20 +860,19 @@ function renderGantt(){
     h += '<div class="gm'+(y?' y':'')+(i===curIdx?' c':'')+'" style="left:'+i*cw+'px">'+(y? k.slice(0,4)+"<br>":"<br>")+m+'月</div>';
   });
   h += '</div></div>';
+  h += busyRows();
   STAGES.forEach(function(s){
     var label = '<span class="tid">'+s.no+'</span> '+s.name;
-    if(gView==="stage"){
-      h += gRow("st-h", "stg-"+s.no, label, 0, s.from, s.to, stageItems(s));
-    } else {
-      h += gRow("st-h", "stg-"+s.no, label, 0, s.from, s.to, stageItems(s));
+    h += gRow("st-h", "stg-"+s.no, label, s.from, s.to, stageItems(s), false, s.latest);
+    if(gView==="task"){
       s.tasks.forEach(function(t){
-        h += gRow("sub", "stg-"+s.no, '<span class="tid">'+t.id+'</span> '+t.name, 0, t.from, t.to, t.items, t.habit);
+        h += gRow("sub", "stg-"+s.no, '<span class="tid">'+t.id+'</span> '+t.name, t.from, t.to, t.items, t.habit);
       });
     }
   });
   /* 里程碑列 */
   h += '<div class="gr"><div class="gl"><span class="t"><b>里程碑</b></span></div><div class="gk"><div class="cur" style="left:'+curIdx*cw+'px"></div>';
-  DEADLINES.forEach(function(d, i){
+  allDeadlines().forEach(function(d, i){
     var x = xOf(d.date); if(x<0) return;
     h += '<div class="gms'+(daysTo(d.date)<0?' past':'')+'" style="left:'+(x*cw)+'px" title="'+esc(md(d.date)+"　"+d.text)+'"></div>';
   });
@@ -740,7 +890,7 @@ function renderGantt(){
     h += '<div class="gov ghard" style="left:'+(glw+x*cw)+'px" title="'+esc("最晚期限 "+md(hd)+"："+d.text)+'"></div>';
   });
   g.innerHTML = h;
-  document.getElementById("gnote").innerHTML = '<b>紅色虛線＝最晚期限：</b>'+hards.join("、")+'。菱形是各個期限，內容看下面「重要期限」。';
+  document.getElementById("gnote").innerHTML = '<b>紅色虛線＝最晚期限：</b>'+hards.join("、")+'。菱形是各個期限，內容看下面「重要期限」。虛線框是這個階段最晚可以拖到的月份。「修課」「工作與假期」兩列標出比較忙的月份（年度決算的月份是我估的，不對可以跟我說）。';
   document.getElementById("gvStage").classList.toggle("on", gView==="stage");
   document.getElementById("gvTask").classList.toggle("on", gView==="task");
   if(!gScrolled){
@@ -754,8 +904,8 @@ function renderAll(){
   var h = "";
   STAGES.forEach(function(s){
     var c = countItems(stageItems(s)), st = stageStatus(s);
-    h += '<details class="stg" id="stg-'+s.no+'"'+(openStg["stg-"+s.no]?' open':'')+'><summary><span class="badge">'+s.no+'</span>'+s.name+' '+st[1]+'<span class="n">'+mRange(s.from,s.to)+'・'+c[0]+'/'+c[1]+'</span></summary><div class="stg-b">';
-    s.tasks.forEach(function(t){ h += taskHtml(t); });
+    h += '<details class="stg" id="stg-'+s.no+'"'+(openStg["stg-"+s.no]?' open':'')+'><summary><span class="badge">'+s.no+'</span>'+s.name+' '+st[1]+'<span class="n">'+mRange(s.from,s.to)+(s.latest&&s.latest>s.to?'（最晚 '+ym(s.latest)+'）':'')+'・'+c[0]+'/'+c[1]+'</span></summary><div class="stg-b">';
+    s.tasks.forEach(function(t){ h += taskHtml(t,{edit:true}); });
     h += '</div></details>';
   });
   document.getElementById("allStages").innerHTML = h;
@@ -793,7 +943,7 @@ var DECS = [
  "研究問題改以控制測試與改正筆數為主（報告）；改正筆數用導入前、導入後各一輪的實際資料比較，可以嗎？",
  "研究範圍：已決定納入可燃性高壓氣體（報告）；論文題目要不要跟著改？",
  "正式測試前，要不要先不讓受測同仁大量使用系統？",
- "計畫書口試：預計什麼時候辦（預定 2027 年 5–6 月）？委員找誰？",
+ "計畫書口試：預計什麼時候辦（預定 2027 年 7 月）？委員找誰？",
  "投稿與格式：投哪個研討會或期刊？需不需要送研究倫理審查？引用格式用 APA 第 7 版可以嗎？",
  "研究設計的名稱要怎麼寫？"
 ];
@@ -877,6 +1027,7 @@ function syncChecks(){
   });
 }
 function refresh(){
+  applyPlan();
   renderMonth(); renderStages(); renderDeadlines(); renderGantt();
   // 細項區只更新狀態，避免收合
   var keepScroll = window.scrollY;
@@ -886,6 +1037,20 @@ function refresh(){
 }
 document.addEventListener("change", function(e){
   var el = e.target;
+  if(el.matches("select[data-mv]")){
+    var id = el.dataset.mv, sels = document.querySelectorAll('select[data-mv="'+id+'"]');
+    var a = sels[0].value, b = sels[1].value;
+    if(el.dataset.k==="a" && a>b) b = a;
+    if(el.dataset.k==="b" && b<a) a = b;
+    var t = null; STAGES.forEach(function(s){ s.tasks.forEach(function(x){ if(x.id===id) t = x; }); });
+    if(t && a===t.from0 && b===t.to0) delete S.f["mv-"+id]; else S.f["mv-"+id] = a+"|"+b;
+    save(); refresh(); renderGantt(); toast(id+" 改成 "+mRange(a,b)); return;
+  }
+  if(el.id==="confName" || el.id==="confDate"){
+    var key = el.id==="confName" ? "conf-name" : "conf-date", v = (el.value||"").trim().slice(0,80);
+    if(v) S.f[key] = v; else delete S.f[key];
+    save(); refresh(); return;
+  }
   if(el.matches("input[data-id]")){
     if(el.checked) S.t[el.dataset.id] = TODAY; else delete S.t[el.dataset.id];
     save(); refresh(); return;
@@ -916,6 +1081,11 @@ document.getElementById("gantt").addEventListener("click", function(e){
   openStg[id] = true;
   var d = document.getElementById(id); d.open = true;
   d.scrollIntoView({behavior:"smooth", block:"start"});
+});
+document.addEventListener("click", function(e){
+  var b = e.target.closest("[data-mvreset]"); if(!b) return;
+  e.preventDefault();
+  delete S.f["mv-"+b.dataset.mvreset]; save(); refresh(); toast(b.dataset.mvreset+" 已還原成原本的月份");
 });
 document.getElementById("gvStage").addEventListener("click", function(){ gView="stage"; renderGantt(); });
 document.getElementById("gvTask").addEventListener("click", function(){ gView="task"; renderGantt(); });
